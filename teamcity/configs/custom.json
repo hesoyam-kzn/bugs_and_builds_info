@@ -1,0 +1,20 @@
+{
+	"1": {
+		"buildType": {
+			"id": "build_id_0"
+		},
+		"branchName": "master",
+		"comment": {
+			"text": "your comment"
+		}
+	},
+	"2": {
+		"buildType": {
+			"id": "build_id_1"
+		},
+		"branchName": "master",
+		"comment": {
+			"text": "your comment"
+		}
+	}
+}

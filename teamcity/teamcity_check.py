@@ -1,27 +1,41 @@
-import requests, json
+import requests, json, os, sys
 from datetime import datetime
 
 
 ##-----------//-----------##
-# Branch you are interested in
-branch = "main"
-your_project = "%your_project%"
-# Teamcity token and url
-token=""
-url = f"https://teamcity.{your_project}/app/rest/builds"
-# MS teams webhook
-webhook_teams = ""
+tc_token, webhook_teams = None, None
+url = "https://teamcity.your_domain/app/rest/builds"
+branch = "master"
+tokens_fp = sys.argv[sys.argv.index("--token_path") + 1]
 ##-----------//-----------##
 
+scr_folder = os.path.abspath(__file__)
+cur_f = os.path.dirname(scr_folder).replace("\\", "/")
 
-# Build types we are interested in. For adding a new one just open desired build and copy text after https://teamcity.{your_project}/buildConfiguration/ (without ?mode= in the end).
-# E.g. for "https://teamcity.{your_project}/buildConfiguration/test_build_binaries_win32?mode=branches#all-projects" you need to pick "test_build_binaries_win32"
-build_types = []
+def tokens_parse(fp):
+    with open(f"{fp}", "r", encoding="utf-8") as inp1:
+        tokens = json.load(inp1)
+        return tokens
+    
+# Defining tokens for requests from config file
+token_data = tokens_parse(tokens_fp)
+tc_token, webhook_teams = token_data["teamcity"], token_data["teams"]
+
+
+# Build types we are interested in. For adding a new one just open desired build and copy text after https://teamcity.wargaming.net/buildConfiguration/ (without ?mode= in the end).
+# E.g. for "https://teamcity.your_domain/buildConfiguration/BuildBinaries_Windows?mode=branches#all-projects" you need to pick "BuildBinaries_Windows"
+build_types = [
+    "Deployment_Server02", 
+    "GameClient_BuildClientFullMapPackMultiplatform",
+    "BuildBinariesWindowsReleaseNoAssert",
+    "BuildBinariesXboxSeriesRelease", 
+    "BuildBinariesPS5Release"
+    ]
 
 # Teamcity request headers
 headers = {
   "Accept": "application/json",
-  "Authorization": f"Bearer {token}"
+  "Authorization": f"Bearer {tc_token}"
 }
 
 # Iterating all builds from build_types > Getting latest build for each type > Adding data from each of this builds to a separate dictionary
@@ -62,7 +76,7 @@ headers1 = {"Content-Type": "application/json"}
 # Fillng our adaptive card with builds and their statuses. They can be in FAILURE \ SUCCESS \ NONE state.
 # NONE = no builds were received from teamcity (probably they weren't run or were stopped)
 for c in checked:
-    build_info = f'NONE - [{c["build_type"]}](https://teamcity.{your_project}/buildConfiguration/{c["build_type"]})'
+    build_info = f'NONE - [{c["build_type"]}](https://teamcity.your_domain/buildConfiguration/{c["build_type"]})'
     if c["status"] != None:
         dat = datetime.strftime(datetime.strptime(c['date'], "%Y%m%d"), "%d.%m.%y")
         build_info = f'{c["status"]} ({dat}) - [{c["build_type"]}]({c["url"]})'
